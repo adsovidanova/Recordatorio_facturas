@@ -1,0 +1,32 @@
+const KEY='ips-invoice-demo-v1';
+let invoices=JSON.parse(localStorage.getItem(KEY)||'[]');
+let activeView='todas';
+const $=id=>document.getElementById(id);
+const dialog=$('invoice-dialog');
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayDiff=s=>Math.round((parseDate(s)-today())/86400000);
+const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(invoices));render()}
+function labelDate(s){return parseDate(s).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'})}
+function derived(i){if(i.status==='Pagada')return'Pagada';return dayDiff(i.dueDate)<0?'Vencida':'Pendiente'}
+function render(){
+ const pending=invoices.filter(i=>i.status!=='Pagada'&&dayDiff(i.dueDate)>=0), overdue=invoices.filter(i=>i.status!=='Pagada'&&dayDiff(i.dueDate)<0), soon=pending.filter(i=>dayDiff(i.dueDate)<=7);
+ $('pending-total').textContent=pending.length;$('soon-total').textContent=soon.length;$('overdue-total').textContent=overdue.length;$('amount-total').textContent=money([...pending,...overdue].reduce((a,i)=>a+Number(i.amount||0),0));$('nav-count').textContent=invoices.length;
+ const names={todas:['Facturas','Todas las facturas','Consulta y administra los pagos registrados.'],pendientes:['Por pagar','Facturas pendientes','Facturas pendientes de pago.'],vencidas:['Vencidas','Facturas vencidas','Revisa las facturas que ya superaron su fecha de pago.'],pagadas:['Pagadas','Facturas pagadas','Historial de facturas marcadas como pagadas.']};
+ $('page-title').textContent=names[activeView][0];$('crumb-view').textContent=names[activeView][0];$('table-title').textContent=names[activeView][1];$('table-subtitle').textContent=names[activeView][2];
+ const q=$('search').value.trim().toLowerCase(),from=$('filter-from').value,to=$('filter-to').value;
+ let rows=invoices.filter(i=>activeView==='todas'||(activeView==='pendientes'&&i.status!=='Pagada'&&dayDiff(i.dueDate)>=0)||(activeView==='vencidas'&&i.status!=='Pagada'&&dayDiff(i.dueDate)<0)||(activeView==='pagadas'&&i.status==='Pagada'));
+ rows=rows.filter(i=>(!q||`${i.supplier} ${i.paymentReference} ${i.serviceDetails} ${i.serviceLocation}`.toLowerCase().includes(q))&&(!from||i.dueDate>=from)&&(!to||i.dueDate<=to)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+ $('invoice-rows').innerHTML=rows.map(i=>{const st=derived(i),d=dayDiff(i.dueDate),hint=st==='Pagada'?'Pago registrado':d<0?`Venció hace ${Math.abs(d)} día${Math.abs(d)===1?'':'s'}`:d===0?'Vence hoy':d<=7?`Vence en ${d} día${d===1?'':'s'}`:`Faltan ${d} días`;const cls=st==='Pagada'?'paid':st==='Vencida'?'overdue':'pending';return `<tr><td><div class="vendor">${esc(i.supplier)}</div><div class="invoice-ref">${esc(i.paymentReference)}</div></td><td><div class="vendor">${esc(i.serviceDetails)}</div><div class="invoice-ref">${esc(i.serviceLocation)}</div></td><td><div class="date-main">${labelDate(i.dueDate)}</div><div class="date-hint ${d<0&&st!=='Pagada'?'late':d<=7&&st!=='Pagada'?'soon':''}">${hint}</div></td><td class="money">${money(i.amount)}</td><td><span class="status ${cls}">${st}</span></td><td class="row-actions"><button class="more" data-menu="${i.id}" aria-label="Acciones">···</button><div class="action-menu" id="menu-${i.id}"><button data-edit="${i.id}">Editar factura</button><button data-toggle="${i.id}">${i.status==='Pagada'?'Marcar pendiente':'Marcar pagada'}</button><button data-delete="${i.id}">Eliminar</button></div></td></tr>`}).join('');
+ $('empty-state').classList.toggle('show',rows.length===0);$('result-count').textContent=`${rows.length} factura${rows.length===1?'':'s'}`;
+}
+function openForm(item){$('invoice-form').reset();$('invoice-id').value=item?.id||'';$('modal-title').textContent=item?'Editar factura':'Nueva factura';if(item){$('supplier').value=item.supplier;$('payment-reference').value=item.paymentReference;$('amount').value=item.amount;$('due-date').value=item.dueDate;$('service-location').value=item.serviceLocation;$('service-details').value=item.serviceDetails;$('status').value=item.status}dialog.showModal()}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
+$('invoice-form').addEventListener('submit',e=>{e.preventDefault();const id=$('invoice-id').value;const item={id:id||crypto.randomUUID(),supplier:$('supplier').value.trim(),paymentReference:$('payment-reference').value.trim(),amount:Number($('amount').value),dueDate:$('due-date').value,serviceLocation:$('service-location').value.trim(),serviceDetails:$('service-details').value.trim(),status:$('status').value};if(id)invoices=invoices.map(x=>x.id===id?item:x);else invoices.push(item);save();dialog.close();toast(id?'Factura actualizada':'Factura agregada')});
+$('add-button').onclick=()=>openForm();$('empty-add').onclick=()=>openForm();$('close-modal').onclick=()=>dialog.close();$('cancel-modal').onclick=()=>dialog.close();
+document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>{activeView=b.dataset.view;document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));render()});
+['search','filter-from','filter-to'].forEach(id=>$(id).addEventListener('input',render));$('filter-button').onclick=()=>$('filter-row').classList.toggle('show');$('clear-filter').onclick=()=>{$('filter-from').value='';$('filter-to').value='';render()};
+document.addEventListener('click',e=>{const m=e.target.closest('[data-menu]');if(m){document.querySelectorAll('.action-menu').forEach(x=>x.classList.remove('show'));$(`menu-${m.dataset.menu}`).classList.toggle('show');return}const edit=e.target.closest('[data-edit]'),toggle=e.target.closest('[data-toggle]'),del=e.target.closest('[data-delete]');if(edit){openForm(invoices.find(i=>i.id===edit.dataset.edit))}else if(toggle){const id=toggle.dataset.toggle;invoices=invoices.map(i=>i.id===id?{...i,status:i.status==='Pagada'?'Pendiente':'Pagada'}:i);save();toast('Estado actualizado')}else if(del){const id=del.dataset.delete;invoices=invoices.filter(i=>i.id!==id);save();toast('Factura eliminada')}else if(!e.target.closest('.action-menu'))document.querySelectorAll('.action-menu').forEach(x=>x.classList.remove('show'))});
+render();

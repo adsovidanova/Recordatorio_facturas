@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f7f5">
+  <title>Vidanova | Recordatorio de pagos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#"><img class="brand-logo" src="assets/vidanova-logo.png" alt="Vidanova"><span><small>Recordatorio de pagos</small></span></a>
+    <div class="side-label">ADMINISTRACIÓN</div>
+    <nav>
+      <button class="nav-item active" data-view="todas"><span class="nav-icon">▦</span>Facturas <span class="nav-count" id="nav-count">0</span></button>
+      <button class="nav-item" data-view="pendientes"><span class="nav-icon">◷</span>Por pagar</button>
+      <button class="nav-item" data-view="vencidas"><span class="nav-icon">!</span>Vencidas <span class="nav-dot"></span></button>
+      <button class="nav-item" data-view="pagadas"><span class="nav-icon">✓</span>Pagadas</button>
+    </nav>
+    <div class="side-bottom"><div class="help-icon">?</div><div><b>Centro de ayuda</b><small>Organiza tus pagos</small></div></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div class="crumb">Administración <span>/</span> <b id="crumb-view">Facturas</b></div><div class="profile"><div class="avatar">AD</div><div><b>Administración</b><small>Equipo financiero</small></div><span class="chevron">⌄</span></div></header>
+    <section class="content">
+      <div class="welcome"><div><div class="eyebrow">CONTROL DE PAGOS</div><h1 id="page-title">Facturas</h1><p>Ten las fechas de pago de Vidanova bajo control.</p></div><button class="primary" id="add-button"><span>＋</span> Nueva factura</button></div>
+      <div class="summary">
+        <article class="summary-card"><div class="summary-top"><span>Por pagar</span><span class="metric-icon mint">◷</span></div><strong id="pending-total">0</strong><small>Facturas pendientes</small></article>
+        <article class="summary-card"><div class="summary-top"><span>Vencen pronto</span><span class="metric-icon yellow">⌁</span></div><strong id="soon-total">0</strong><small>En los próximos 7 días</small></article>
+        <article class="summary-card"><div class="summary-top"><span>Vencidas</span><span class="metric-icon rose">!</span></div><strong id="overdue-total">0</strong><small>Requieren atención</small></article>
+        <article class="summary-card amount-card"><div class="summary-top"><span>Total pendiente</span><span class="metric-icon blue">$</span></div><strong id="amount-total">$0</strong><small>Valor registrado</small></article>
+      </div>
+      <section class="table-card">
+        <div class="table-heading"><div><h2 id="table-title">Todas las facturas</h2><p id="table-subtitle">Consulta y administra los pagos registrados.</p></div><div class="table-tools"><label class="search"><span>⌕</span><input id="search" placeholder="Buscar proveedor o factura"></label><button class="filter-button" id="filter-button">☷ <span>Filtrar</span></button></div></div>
+        <div class="filter-row" id="filter-row"><label>Desde <input type="date" id="filter-from"></label><label>Hasta <input type="date" id="filter-to"></label><button id="clear-filter">Limpiar filtros</button></div>
+        <div class="table-wrap"><table><thead><tr><th>EMPRESA / REFERENCIA</th><th>SERVICIO / UBICACIÓN</th><th>FECHA LÍMITE</th><th>VALOR A PAGAR</th><th>ESTADO</th><th></th></tr></thead><tbody id="invoice-rows"></tbody></table></div>
+        <div class="empty" id="empty-state"><div class="empty-art">▤</div><h3>Aún no hay facturas</h3><p>Agrega la primera factura para comenzar a organizar los pagos.</p><button class="primary" id="empty-add">＋ Agregar factura</button></div>
+        <div class="table-footer"><span id="result-count">0 facturas</span><span>Actualizado en este dispositivo</span></div>
+      </section>
+      <div class="notice"><span>ⓘ</span><div><b>Recordatorios por correo</b><p>Quedan para una etapa posterior. La regla definida será enviar un aviso cinco días antes de la fecha límite.</p></div><span class="coming">PENDIENTE</span></div>
+      <p class="demo-note">Prototipo de demostración · Los datos se guardan únicamente en este navegador. No registres facturas reales hasta conectar el acceso seguro y la base de datos en la nube.</p>
+    </section>
+  </main>
+
+  <dialog id="invoice-dialog"><form id="invoice-form" method="dialog"><div class="modal-head"><div><div class="eyebrow">REGISTRO DE PAGO</div><h2 id="modal-title">Nueva factura</h2></div><button type="button" class="close" id="close-modal">×</button></div><input type="hidden" id="invoice-id"><div class="form-grid"><label class="wide">Empresa o proveedor a quien se pagará<input required id="supplier" maxlength="120" placeholder="Nombre de la empresa"></label><label>Referencia de pago<input required id="payment-reference" maxlength="80" placeholder="Número o código de referencia"></label><label>Valor a pagar (COP)<input required id="amount" type="number" min="0" step="1" placeholder="0"></label><label>Fecha límite de pago<input required id="due-date" type="date"></label><label>Ubicación del servicio<input required id="service-location" maxlength="160" placeholder="Ej. Sede norte, Bogotá"></label><label>Estado<select id="status"><option value="Pendiente">Pendiente</option><option value="Pagada">Pagada</option></select></label><label class="wide">Detalles del servicio<textarea required id="service-details" rows="2" maxlength="500" placeholder="Describe brevemente el servicio, sin datos de pacientes"></textarea></label></div><div class="modal-foot"><button type="button" class="secondary" id="cancel-modal">Cancelar</button><button class="primary" type="submit">Guardar factura</button></div></form></dialog>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
+

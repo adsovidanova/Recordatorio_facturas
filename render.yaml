@@ -1,0 +1,12 @@
+services:
+  - type: web
+    runtime: static
+    name: vidanova-control-facturas
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
